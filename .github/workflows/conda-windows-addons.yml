@@ -34,7 +34,7 @@ jobs:
       - name: Install GRASS and build tools
         shell: bash -el {0}
         run: |
-          conda install -y -q "$GRASS_SPEC" cmake ninja c-compiler cxx-compiler
+          conda install -y -q "$GRASS_SPEC" cmake ninja git c-compiler cxx-compiler
           conda list | grep -E '^(grass|cmake|ninja|vs2022_win-64|llvm-openmp|proj|libgdal-core) '
       - name: Patch build_addon.cmake (fix proposed for GRASS)
         shell: bash -el {0}
