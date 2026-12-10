@@ -16,6 +16,14 @@ jobs:
           repository: OSGeo/grass-addons
           ref: grass8
           path: grass-addons
+      # GRASS keeps headers for functions missing in MSVC (unistd.h,
+      # strings.h, ...) in its source tree and does not install them.
+      - uses: actions/checkout@v4
+        with:
+          repository: OSGeo/grass
+          ref: "8.5.0"
+          path: grass-src
+          sparse-checkout: msvc
       - uses: conda-incubator/setup-miniconda@v3
         with:
           miniforge-version: latest
@@ -46,8 +54,14 @@ jobs:
       - name: Build addons
         shell: cmd /C CALL {0}
         run: |
-          call conda activate g
+          rem Only Windows and the conda environment on PATH: the runner has
+          rem other copies of DLLs GRASS depends on, and Python loads whichever
+          rem it finds first.
+          set "PATH=C:\Windows\System32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0"
+          call "%CONDA%\condabin\conda.bat" activate g
           where cl
+          rem cl adds the options in the CL variable to every compilation
+          set "CL=/I%GITHUB_WORKSPACE%\grass-src\msvc"
           call grass --tmp-project XY --exec python build_all.py grass-addons\src %GITHUB_WORKSPACE%\addons
       - uses: actions/upload-artifact@v4
         if: always()
