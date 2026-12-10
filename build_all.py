@@ -66,7 +66,14 @@ def build(addon_dir):
     tools = []
     runs = 0
     if not failed:
-        tools = [p for d in ("bin", "scripts") for p in (install_dir / d).glob("*") if p.suffix in (".exe", ".bat", "") and p.is_file()]
+        # On Windows, a script is started by its .bat file; elsewhere, every
+        # file in bin and scripts is a tool.
+        tools = [
+            p
+            for d in ("bin", "scripts")
+            for p in (install_dir / d).glob("*")
+            if p.is_file() and (os.name != "nt" or p.suffix in (".exe", ".bat"))
+        ]
         env = dict(os.environ, GRASS_ADDON_BASE=str(install_dir))
         env["PATH"] = os.pathsep.join([str(install_dir / "bin"), str(install_dir / "scripts"), env["PATH"]])
         for tool in tools:
