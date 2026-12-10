@@ -28,6 +28,14 @@ bat = """file(WRITE ${OUTDIR}/${GRASSAddon_ScriptDIR}/${G_NAME}.bat
       install("""
 s, n = re.subn(r"install\(\s*(?=PROGRAMS \$\{OUTDIR\}/\$\{GRASSAddon_ScriptDIR\}/\$\{G_NAME\}\.bat)", lambda m: bat + "\n        ", s, count=1)
 counts.append(n)
+block = (
+    "  if(NOT TARGET LIBM)\n"
+    "    # The C runtime has the math functions (e.g., on Windows).\n"
+    "    add_library(LIBM INTERFACE IMPORTED GLOBAL)\n"
+    "  endif()\n"
+)
+s, n = re.subn(r"(macro\(find_M\)\n(?:.*\n)*?)(endmacro\(\))", lambda m: m.group(1) + block + m.group(2), s, count=1)
+counts.append(n)
 # conda hard-links package files between environments and its cache:
 # write a new file and replace, so that only this environment changes
 import os
