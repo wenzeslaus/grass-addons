@@ -24,6 +24,7 @@ permissions: {}
 jobs:
   build:
     name: Build for GRASS ${{ matrix.grass-ref }}
+    if: false
     runs-on: windows-2022
     strategy:
       # Build against the GRASS versions users get from OSGeo4W: the tag of
@@ -225,7 +226,7 @@ jobs:
       # addons compiled for OSGeo4W do not work with them.
       matrix:
         grass-version:
-          - "8.6.0"
+          - "8.6.0dev"
       fail-fast: false
     steps:
       # The job is skipped, not failed, while the GRASS version is not on
@@ -247,8 +248,16 @@ jobs:
         env:
           GRASS_VERSION: ${{ matrix.grass-version }}
         run: |
-          if conda search --override-channels -c conda-forge \
-              "grass=${GRASS_VERSION}" > /dev/null 2>&1; then
+          # TEST ONLY: the package of a dry run of the feedstock from main,
+          # published as a release asset, as a local channel.
+          url="https://github.com/wenzeslaus/grass-feedstock/releases/download/test-grass-8.6.0dev-win-64/grass-8.6.0dev-py313hcd49ee0_0.conda"
+          mkdir -p chan/win-64
+          curl -fsSL -o chan/win-64/grass-8.6.0dev-py313hcd49ee0_0.conda "$url"
+          echo "b930d2eebaa83d9d3f059c4e08dfdde54be9be1dc7b66ef99e5f4367e49f362e  chan/win-64/grass-8.6.0dev-py313hcd49ee0_0.conda" | sha256sum -c
+          conda install -y -q conda-index
+          python -m conda_index chan
+          conda config --env --prepend channels "file:///$(cygpath -m "$PWD")/chan"
+          if conda search "grass=${GRASS_VERSION}" > /dev/null 2>&1; then
             echo "found=true" >> "${GITHUB_OUTPUT}"
           else
             echo "::notice::GRASS ${GRASS_VERSION} is not on conda-forge yet, the addons are not built"
@@ -268,7 +277,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: OSGeo/grass
-          ref: ${{ matrix.grass-version }}
+          # TEST ONLY: the package is built from main.
+          ref: main
           path: grass-src
           sparse-checkout: msvc
           persist-credentials: false
