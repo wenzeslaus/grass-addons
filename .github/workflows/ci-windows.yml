@@ -292,6 +292,17 @@ jobs:
           conda install -y -q "grass=${GRASS_VERSION}" cmake ninja git c-compiler cxx-compiler
           conda list
 
+      - name: Use build_addon.cmake from main (TEST ONLY)
+        # The test package was built from main before the addon fixes for
+        # Windows (OSGeo/grass#8396, OSGeo/grass#8398) were merged.
+        shell: bash -el {0}
+        run: |
+          curl -fsSL -o build_addon.cmake \
+              https://raw.githubusercontent.com/OSGeo/grass/main/cmake/modules/build_addon.cmake
+          grep -c 'set(env_command' build_addon.cmake
+          grep -c 'NOT TARGET LIBM' build_addon.cmake
+          mv build_addon.cmake "$CONDA_PREFIX/Library/lib/grass86/etc/cmake/build_addon.cmake"
+
       - name: Compile GRASS Addons
         if: ${{ steps.available.outputs.found == 'true' }}
         shell: bash
