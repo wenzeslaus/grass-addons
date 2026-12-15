@@ -31,6 +31,20 @@ import sys
 from pathlib import Path
 
 
+def move_batch_files(install):
+    """Move the batch files which start the Python tools from scripts to bin
+
+    On Windows, GRASS has only the bin directory of the addons on PATH, while
+    the CMake build of GRASS 8.6.0 installs the batch files next to the scripts.
+    """
+    for batch_file in install.glob("scripts/*.bat"):
+        (install / "bin").mkdir(exist_ok=True)
+        (install / "bin" / batch_file.name).write_bytes(
+            batch_file.read_bytes().replace(b"%~dp0", b"%~dp0..\\scripts\\")
+        )
+        batch_file.unlink()
+
+
 def compile_addon(source, work, destination, cmake_options):
     """Configure, build and install one addon, return True on success"""
     name = source.name
@@ -67,6 +81,7 @@ def compile_addon(source, work, destination, cmake_options):
             log.write("No files were installed.\n")
             success = False
     shutil.rmtree(work / name, ignore_errors=True)
+    move_batch_files(install)
     if not success:
         # A failed addon is not packaged, so that g.extension fails to
         # download it instead of installing an addon without its tools.
